@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room Booking System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f172a;--slate:#475569;--muted:#94a3b8;
+  --border:#e2e8f0;--bm:#cbd5e1;--bg:#f8fafc;--w:#fff;
+  --tbg:#f0fdfa;--tbr:#99f6e4;--td:#0f766e;
+  --rbg:#fef2f2;--rbr:#fecaca;--rd:#b91c1c;
+  --bbg:#eff6ff;--bbr:#bfdbfe;--bd2:#1d4ed8;
+  --abg:#fffbeb;--abr:#fde68a;--ad:#b45309;
+  --r:10px;--rs:6px;--rl:16px;
+  --sh:0 1px 3px rgba(0,0,0,.08);--shm:0 4px 16px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--navy);font-size:14px;min-height:100vh;}
+
+/* SETUP SCREEN */
+#setupScreen{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+#setupScreen.hidden{display:none;}
+.setup-card{background:var(--w);border-radius:var(--rl);padding:36px 32px;max-width:480px;width:100%;box-shadow:var(--shm);}
+.setup-card .logo{width:42px;height:42px;background:var(--navy);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;}
+.setup-card h1{font-size:20px;font-weight:600;margin-bottom:6px;}
+.setup-card p{font-size:13px;color:var(--slate);margin-bottom:20px;line-height:1.6;}
+.setup-field label{display:block;font-size:11px;font-weight:500;color:var(--slate);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.setup-field input{width:100%;padding:10px 12px;border:1px solid var(--bm);border-radius:var(--rs);font-size:13px;font-family:'DM Mono',monospace;color:var(--navy);}
+.setup-field input:focus{outline:none;border-color:var(--navy);}
+.setup-hint{font-size:11px;color:var(--muted);margin-top:5px;}
+.setup-err{font-size:12px;color:var(--rd);margin-top:8px;display:none;}
+
+/* NAME SCREEN */
+#nameScreen{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:900;padding:20px;}
+#nameScreen.hidden{display:none;}
+.name-card{background:var(--w);border-radius:var(--rl);padding:36px 32px;max-width:380px;width:100%;box-shadow:var(--shm);}
+.name-card .logo{width:42px;height:42px;background:var(--navy);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;}
+.name-card h1{font-size:20px;font-weight:600;margin-bottom:6px;}
+.name-card p{font-size:13px;color:var(--slate);margin-bottom:22px;line-height:1.6;}
+.name-err{font-size:12px;color:var(--rd);margin-top:8px;display:none;}
+
+/* MAIN APP */
+#app{display:none;}
+.topbar{background:var(--navy);color:#fff;padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:100;}
+.tl{display:flex;align-items:center;gap:10px;}
+.tico{width:30px;height:30px;background:rgba(255,255,255,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.tr{display:flex;align-items:center;gap:8px;}
+.ubadge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:4px 12px;font-size:12px;display:flex;align-items:center;gap:6px;}
+.udot{width:7px;height:7px;background:#4ade80;border-radius:50%;}
+.tbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.tbtn:hover{background:rgba(255,255,255,.18);}
+.main{max-width:1100px;margin:0 auto;padding:20px 16px;}
+
+/* CONTROLS */
+.ctrl{background:var(--w);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px;box-shadow:var(--sh);}
+.cg{display:flex;flex-direction:column;gap:4px;}
+.cg label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.cg input[type=date],.cg select{padding:8px 11px;border:1px solid var(--bm);border-radius:var(--rs);font-size:13px;font-family:'DM Sans',sans-serif;color:var(--navy);background:var(--w);}
+.cg input:focus,.cg select:focus{outline:none;border-color:var(--navy);}
+.abtn{padding:8px 16px;border:none;border-radius:var(--rs);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;height:36px;align-self:flex-end;color:#fff;font-weight:500;transition:opacity .15s;}
+.abtn:hover{opacity:.85;}.abtn:disabled{opacity:.35;cursor:not-allowed;}
+.an{background:var(--navy);}.at{background:#0d9488;}
+
+/* OFFDAY */
+.offday{background:var(--abg);border:1px solid var(--abr);border-radius:var(--r);padding:16px;color:var(--ad);font-size:13px;font-weight:500;text-align:center;margin-bottom:18px;display:none;}
+
+/* GRID */
+.gw{background:var(--w);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:18px;position:relative;}
+.gh-row{display:grid;grid-template-columns:70px repeat(3,1fr);background:var(--navy);}
+.gh{padding:11px 10px;font-size:11px;font-weight:600;color:rgba(255,255,255,.65);text-align:center;text-transform:uppercase;letter-spacing:.5px;border-right:1px solid rgba(255,255,255,.08);}
+.gh:first-child{text-align:left;}.gh:last-child{border-right:none;}
+.gr{display:grid;grid-template-columns:70px repeat(3,1fr);border-bottom:1px solid var(--border);}
+.gr:last-child{border-bottom:none;}
+.tc{padding:0 10px;font-size:11px;color:var(--muted);display:flex;align-items:center;background:#f8fafc;border-right:1px solid var(--border);font-family:'DM Mono',monospace;min-height:36px;}
+.sc{padding:3px 6px;border-right:1px solid var(--border);cursor:pointer;transition:background .1s;min-height:36px;display:flex;align-items:center;}
+.sc:last-child{border-right:none;}
+.sc.free{background:var(--tbg);}.sc.free:hover{background:#ccfbf1;}
+.sc.taken{background:var(--rbg);cursor:not-allowed;}
+.sc.mine{background:var(--bbg);}.sc.mine:hover{background:#dbeafe;}
+.si{font-size:10px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;}
+.sc.free .si{color:var(--td);}.sc.taken .si{color:var(--rd);}.sc.mine .si{color:var(--bd2);}
+.leg{display:flex;gap:14px;flex-wrap:wrap;padding:10px 16px;background:#f8fafc;border-top:1px solid var(--border);}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--slate);}
+.ld{width:11px;height:11px;border-radius:3px;}
+
+/* LOADING */
+.lov{display:none;position:absolute;inset:0;background:rgba(248,250,252,.88);align-items:center;justify-content:center;z-index:10;}
+.lov.on{display:flex;}
+.spin{width:26px;height:26px;border:2px solid var(--bm);border-top-color:var(--navy);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* MODAL */
+.mb{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:500;padding:16px;}
+.mb.open{display:flex;}
+.modal{background:var(--w);border-radius:var(--rl);padding:28px;width:100%;max-width:440px;box-shadow:var(--shm);animation:su .2s ease;}
+@keyframes su{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.mt{font-size:17px;font-weight:600;margin-bottom:4px;}
+.ms{font-size:12px;color:var(--slate);margin-bottom:20px;}
+.fr{margin-bottom:13px;}
+.fr label{display:block;font-size:11px;font-weight:500;color:var(--slate);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.fr select,.fr input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--bm);border-radius:var(--rs);font-size:13px;font-family:'DM Sans',sans-serif;color:var(--navy);background:var(--w);}
+.fr select:focus,.fr input:focus{outline:none;border-color:var(--navy);}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px;}
+.fr2 .fr{margin:0;}
+.dtag{display:inline-block;background:var(--navy);color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500;margin-top:5px;}
+.midbox{background:var(--navy);border-radius:var(--rs);padding:10px 13px;margin-bottom:14px;}
+.midbox .ml{font-size:10px;color:rgba(255,255,255,.45);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px;}
+.midbox .mv{font-family:'DM Mono',monospace;font-size:12px;color:#7dd3fc;word-break:break-all;}
+.sok{background:var(--tbg);border:1px solid var(--tbr);border-radius:var(--rs);padding:9px 12px;font-size:12px;color:var(--td);margin-bottom:13px;}
+.serr{background:var(--rbg);border:1px solid var(--rbr);border-radius:var(--rs);padding:9px 12px;font-size:12px;color:var(--rd);margin-bottom:13px;}
+.ma{display:flex;gap:8px;margin-top:4px;}
+.bc{flex:1;padding:10px;background:var(--navy);color:#fff;border:none;border-radius:var(--rs);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s;}
+.bc:hover{opacity:.85;}.bc:disabled{opacity:.3;cursor:not-allowed;}
+.bd{flex:1;padding:10px;background:transparent;color:var(--slate);border:1px solid var(--bm);border-radius:var(--rs);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.bd:hover{background:var(--bg);}
+.bdan{flex:1;padding:10px;background:#dc2626;color:#fff;border:none;border-radius:var(--rs);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.bdan:hover{opacity:.85;}
+.ccard{background:var(--tbg);border:1px solid var(--tbr);border-radius:var(--rs);padding:14px;margin-bottom:14px;}
+.ccard .ct{font-size:12px;font-weight:600;color:var(--td);margin-bottom:8px;}
+.crow{display:flex;justify-content:space-between;font-size:12px;color:var(--td);padding:2px 0;}
+.cmid{font-family:'DM Mono',monospace;font-size:11px;color:var(--td);margin-top:8px;padding-top:8px;border-top:1px solid var(--tbr);word-break:break-all;}
+.xcard{background:var(--bbg);border:1px solid var(--bbr);border-radius:var(--rs);padding:14px;margin-bottom:14px;}
+.xcard .ct{font-size:12px;font-weight:600;color:var(--bd2);margin-bottom:8px;}
+.xrow{display:flex;justify-content:space-between;font-size:12px;color:var(--bd2);padding:2px 0;}
+.xmid{font-family:'DM Mono',monospace;font-size:11px;color:var(--bd2);margin-top:8px;padding-top:8px;border-top:1px solid var(--bbr);word-break:break-all;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:9999;pointer-events:none;white-space:nowrap;animation:ti .25s ease,to2 .3s ease 2.7s forwards;}
+@keyframes ti{from{opacity:0;bottom:14px;}to{opacity:1;bottom:24px;}}
+@keyframes to2{to{opacity:0;}}
+
+/* SHARED BUTTON */
+.full-btn{width:100%;margin-top:16px;padding:12px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s;}
+.full-btn:hover{opacity:.88;}
+
+@media(max-width:600px){
+  .gh-row,.gr{grid-template-columns:52px repeat(3,1fr);}
+  .tc{font-size:10px;padding:0 5px;}.si{font-size:9px;}
+  .gh{font-size:10px;padding:9px 4px;}
+  .fr2{grid-template-columns:1fr;}.modal{padding:20px;}
+  .setup-card,.name-card{padding:24px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── SETUP SCREEN ── -->
+<div id="setupScreen">
+  <div class="setup-card">
+    <div class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </div>
+    <h1>Connect to Google Sheet</h1>
+    <p>Paste your Google Apps Script Web App URL below. You only do this once — it will be saved on this device.</p>
+    <div class="setup-field">
+      <label>Web App URL</label>
+      <input type="text" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+      <div class="setup-hint">From Apps Script → Deploy → Manage deployments → copy the URL</div>
+    </div>
+    <div class="setup-err" id="setupErr"></div>
+    <button class="full-btn" id="setupBtn">Connect & Continue</button>
+  </div>
+</div>
+
+<!-- ── NAME SCREEN ── -->
+<div id="nameScreen" class="hidden">
+  <div class="name-card">
+    <div class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </div>
+    <h1>What's your name?</h1>
+    <p>So colleagues can see who booked which room. You only need to do this once on this device.</p>
+    <div class="fr">
+      <label>Full name</label>
+      <input type="text" id="nameInp" placeholder="e.g. Ahmed Salem" maxlength="40">
+    </div>
+    <div class="name-err" id="nameErr"></div>
+    <button class="full-btn" id="nameBtn">Continue</button>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="app">
+  <div class="topbar">
+    <div class="tl">
+      <div class="tico">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+      <span style="font-size:14px;font-weight:500;">Room Booking System</span>
+    </div>
+    <div class="tr">
+      <div class="ubadge"><div class="udot"></div><span id="uname"></span></div>
+      <button class="tbtn" id="changeNameBtn">Change name</button>
+      <button class="tbtn" id="settingsBtn">Settings</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="ctrl">
+      <div class="cg">
+        <label>Date</label>
+        <input type="date" id="datePicker">
+      </div>
+      <div class="cg">
+        <label>Show room</label>
+        <select id="roomFilter">
+          <option value="all">All rooms</option>
+          <option value="MR1">MR1 only</option>
+          <option value="MR2">MR2 only</option>
+          <option value="MR3">MR3 only</option>
+        </select>
+      </div>
+      <button class="abtn an" id="refBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Refresh
+      </button>
+      <button class="abtn at" id="newBkBtn" style="margin-left:auto;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Booking
+      </button>
+    </div>
+
+    <div class="offday" id="offday">Friday and Saturday are off days. Please select Sunday – Thursday.</div>
+
+    <div class="gw" id="gw">
+      <div class="lov" id="lov"><div class="spin"></div></div>
+      <div class="gh-row" id="ghRow">
+        <div class="gh">Time</div>
+        <div class="gh">MR1</div>
+        <div class="gh">MR2</div>
+        <div class="gh">MR3</div>
+      </div>
+      <div id="gb"></div>
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:#99f6e4;border:1px solid #5eead4;"></div>Available — click to book</div>
+        <div class="li"><div class="ld" style="background:#fecaca;border:1px solid #fca5a5;"></div>Booked by others</div>
+        <div class="li"><div class="ld" style="background:#bfdbfe;border:1px solid #93c5fd;"></div>Your booking — click to cancel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK MODAL -->
+<div class="mb" id="bkMb">
+  <div class="modal" id="bkMod"></div>
+</div>
+
+<!-- CANCEL MODAL -->
+<div class="mb" id="cxMb">
+  <div class="modal" id="cxMod"></div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+const ROOMS = ['MR1','MR2','MR3'];
+const TIMES = [];
+for(let h=8;h<18;h++){ TIMES.push(p2(h)+':00'); TIMES.push(p2(h)+':30'); }
+
+let API_URL = '';
+let ME = '';
+let ROWS = [];
+
+// ════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════
+function p2(n){ return String(n).padStart(2,'0'); }
+function t2m(t){ const[h,m]=t.split(':').map(Number); return h*60+m; }
+function m2t(m){ return p2(Math.floor(m/60))+':'+p2(m%60); }
+function dur(s,e){
+  const m=t2m(e)-t2m(s); if(m<=0) return '';
+  const h=Math.floor(m/60),mn=m%60;
+  return h&&mn?h+'h '+mn+'min':h?h+'h':mn+'min';
+}
+function gdate(){ return document.getElementById('datePicker').value; }
+function workday(ds){ const d=new Date(ds+'T12:00:00').getDay(); return d!==5&&d!==6; }
+function genMID(room,date,s,e){
+  return 'MID-'+room+'-'+date.replace(/-/g,'').slice(2)+'-'+s.replace(':','')+e.replace(':','')+'-'+Math.floor(1000+Math.random()*9000);
+}
+function save(key,val){ try{localStorage.setItem(key,val);}catch(e){} }
+function load2(key){ try{return localStorage.getItem(key)||'';}catch(e){return '';} }
+function remove(key){ try{localStorage.removeItem(key);}catch(e){} }
+
+// ════════════════════════════════════════
+// API  — fetch to Apps Script URL via GET
+// Cache-busted with timestamp so Google
+// never serves a stale cached response
+// ════════════════════════════════════════
+// ALL requests use POST — Google never caches POST responses.
+// This is the fix for the "all slots showing available" bug.
+async function api(params){
+  try{
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(params)
+    });
+    const text = await res.text();
+    try{ return JSON.parse(text); }
+    catch(e){ return {ok:false, msg:'Bad JSON: '+text.slice(0,100)}; }
+  }catch(e){
+    return {ok:false, msg:'Network error: '+e.message};
+  }
+}
+
+// ════════════════════════════════════════
+// SETUP SCREEN
+// ════════════════════════════════════════
+function showSetup(){
+  document.getElementById('setupScreen').classList.remove('hidden');
+  document.getElementById('nameScreen').classList.add('hidden');
+  document.getElementById('app').style.display='none';
+  document.getElementById('apiUrl').value = API_URL;
+}
+function hideSetup(){
+  document.getElementById('setupScreen').classList.add('hidden');
+}
+
+document.getElementById('setupBtn').addEventListener('click', async function(){
+  const url = document.getElementById('apiUrl').value.trim();
+  const errEl = document.getElementById('setupErr');
+  errEl.style.display='none';
+
+  if(!url.includes('script.google.com')){
+    errEl.textContent='Please paste a valid Google Apps Script URL.';
+    errEl.style.display='block';
+    return;
+  }
+
+  this.textContent='Testing connection…';
+  this.disabled=true;
+
+  // Test the URL actually works
+  const today = new Date().toISOString().split('T')[0];
+  API_URL = url;
+  const res = await api({action:'getBookings', date:today}); // uses POST — no cache
+
+  this.textContent='Connect & Continue';
+  this.disabled=false;
+
+  if(res && res.ok !== undefined){
+    save('rbs_url', url);
+    hideSetup();
+    checkName();
+  } else {
+    errEl.textContent='Could not connect. Make sure the URL is correct and the deployment is set to "Anyone".';
+    errEl.style.display='block';
+    API_URL='';
+  }
+});
+
+// ════════════════════════════════════════
+// NAME SCREEN
+// ════════════════════════════════════════
+function checkName(){
+  ME = load2('rbs_me');
+  if(!ME){
+    document.getElementById('nameScreen').classList.remove('hidden');
+    document.getElementById('app').style.display='none';
+    setTimeout(()=>document.getElementById('nameInp').focus(),100);
+  } else {
+    startApp();
+  }
+}
+
+function startApp(){
+  document.getElementById('nameScreen').classList.add('hidden');
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('app').style.display='block';
+  document.getElementById('uname').textContent=ME;
+  // Set date to today (skip weekends)
+  const t=new Date(); const d=t.getDay();
+  if(d===5) t.setDate(t.getDate()+2);
+  else if(d===6) t.setDate(t.getDate()+1);
+  document.getElementById('datePicker').value=t.toISOString().split('T')[0];
+  loadBookings();
+}
+
+document.getElementById('nameBtn').addEventListener('click', function(){
+  const n = document.getElementById('nameInp').value.trim();
+  const errEl = document.getElementById('nameErr');
+  if(!n){
+    errEl.textContent='Please enter your name.';
+    errEl.style.display='block';
+    return;
+  }
+  errEl.style.display='none';
+  save('rbs_me', n);
+  ME = n;
+  startApp();
+});
+
+document.getElementById('nameInp').addEventListener('keydown', function(e){
+  if(e.key==='Enter') document.getElementById('nameBtn').click();
+});
+
+// ════════════════════════════════════════
+// TOPBAR BUTTONS
+// ════════════════════════════════════════
+document.getElementById('changeNameBtn').addEventListener('click', function(){
+  remove('rbs_me'); ME='';
+  document.getElementById('nameInp').value='';
+  document.getElementById('nameErr').style.display='none';
+  document.getElementById('nameScreen').classList.remove('hidden');
+  document.getElementById('app').style.display='none';
+  setTimeout(()=>document.getElementById('nameInp').focus(),100);
+});
+
+document.getElementById('settingsBtn').addEventListener('click', showSetup);
+document.getElementById('refBtn').addEventListener('click', loadBookings);
+document.getElementById('newBkBtn').addEventListener('click', function(){ openBook(); });
+document.getElementById('roomFilter').addEventListener('change', renderGrid);
+document.getElementById('datePicker').addEventListener('change', loadBookings);
+
+// Modal backdrops
+document.getElementById('bkMb').addEventListener('click', function(e){ if(e.target===this) closeBM(); });
+document.getElementById('cxMb').addEventListener('click', function(e){ if(e.target===this) closeCM(); });
+
+// ════════════════════════════════════════
+// LOAD BOOKINGS
+// ════════════════════════════════════════
+async function loadBookings(){
+  const date = gdate(); if(!date) return;
+  const od = document.getElementById('offday');
+  const gw = document.getElementById('gw');
+
+  if(!workday(date)){
+    od.style.display='block';
+    gw.style.visibility='hidden';
+    return;
+  }
+  od.style.display='none';
+  gw.style.visibility='visible';
+
+  setLov(true);
+  document.getElementById('refBtn').disabled=true;
+
+  const res = await api({action:'getBookings', date});
+
+  if(res && res.ok){
+    ROWS = res.rows || [];
+    renderGrid();
+  } else {
+    toast('Error loading: '+(res&&res.msg||'unknown'));
+  }
+
+  setLov(false);
+  document.getElementById('refBtn').disabled=false;
+}
+
+// ════════════════════════════════════════
+// AVAILABILITY LOGIC
+// ════════════════════════════════════════
+function getActive(){
+  const a={};
+  ROOMS.forEach(r=>{ a[r]={}; });
+  ROWS.forEach(b=>{
+    const sl=slotRange(b.StartTime,b.EndTime);
+    if(b.EventType==='BOOK')   sl.forEach(s=>{ a[b.Room][s]=b; });
+    if(b.EventType==='CANCEL') sl.forEach(s=>{ delete a[b.Room][s]; });
+  });
+  return a;
+}
+function slotRange(s,e){
+  const sl=[]; let c=t2m(s); const ev=t2m(e);
+  while(c<ev){ sl.push(m2t(c)); c+=30; }
+  return sl;
+}
+function hasConflict(room,s,e){
+  const a=getActive();
+  return slotRange(s,e).some(sl=>a[room][sl]&&a[room][sl].BookedBy!==ME);
+}
+
+// ════════════════════════════════════════
+// RENDER GRID
+// ════════════════════════════════════════
+function renderGrid(){
+  const rf = document.getElementById('roomFilter').value;
+  const rooms = rf==='all' ? ROOMS : [rf];
+  const cols = '70px '+rooms.map(()=>'1fr').join(' ');
+  const a = getActive();
+
+  document.getElementById('ghRow').style.gridTemplateColumns=cols;
+  document.querySelectorAll('.gh').forEach((el,i)=>{
+    if(i===0) return;
+    el.style.display=rooms.includes(ROOMS[i-1])?'':'none';
+  });
+
+  let h='';
+  TIMES.forEach(t=>{
+    h+='<div class="gr" style="grid-template-columns:'+cols+';">';
+    h+='<div class="tc">'+t+'</div>';
+    rooms.forEach(function(room){
+      const bk=a[room][t];
+      if(!bk){
+        h+='<div class="sc free" data-action="book" data-room="'+room+'" data-time="'+t+'"><span class="si">Available</span></div>';
+      } else if(bk.BookedBy===ME){
+        const d=dur(bk.StartTime,bk.EndTime);
+        h+='<div class="sc mine" data-action="cancel" data-mid="'+bk.MeetingID+'"><span class="si">You'+(bk.Purpose?' · '+bk.Purpose:'')+(d?' ('+d+')':'')+'</span></div>';
+      } else {
+        h+='<div class="sc taken"><span class="si">'+bk.BookedBy+(bk.Purpose?' · '+bk.Purpose:'')+'</span></div>';
+      }
+    });
+    h+='</div>';
+  });
+  document.getElementById('gb').innerHTML=h;
+
+  // Wire grid clicks via event delegation — one listener on the container
+  document.getElementById('gb').onclick=function(e){
+    const cell=e.target.closest('[data-action]');
+    if(!cell) return;
+    if(cell.dataset.action==='book')   openBook(cell.dataset.room, cell.dataset.time);
+    if(cell.dataset.action==='cancel') openCancel(cell.dataset.mid);
+  };
+}
+
+// ════════════════════════════════════════
+// BOOK MODAL
+// ════════════════════════════════════════
+function openBook(pr,pt){
+  const room=pr||'MR1', start=pt||'09:00';
+  const defEnd=m2t(Math.min(t2m(start)+60,t2m('18:00')));
+  drawBF(room,start,defEnd,'');
+  document.getElementById('bkMb').classList.add('open');
+}
+
+function drawBF(room,start,end,purpose){
+  const d=dur(start,end);
+  const cf=t2m(end)>t2m(start)?hasConflict(room,start,end):false;
+  const ok=t2m(end)>t2m(start)&&!cf;
+  const midv=ok?genMID(room,gdate(),start,end):'—';
+
+  const rO=ROOMS.map(r=>'<option value="'+r+'"'+(r===room?' selected':'')+'>'+r+'</option>').join('');
+  const sO=buildSO(room,start);
+  const eO=buildEO(room,start,end);
+
+  let st='';
+  if(t2m(end)<=t2m(start))     st='<div class="serr">End time must be after start time.</div>';
+  else if(cf)                   st='<div class="serr">Conflict — another booking overlaps this range.</div>';
+  else if(d)                    st='<div class="sok">'+room+' is free for '+d+' — ready to book.</div>';
+
+  document.getElementById('bkMod').innerHTML=
+    '<div class="mt">New Booking</div>'+
+    '<div class="ms">'+gdate()+'</div>'+
+    '<div class="fr"><label>Room</label>'+
+    '<select id="bRoom">'+rO+'</select></div>'+
+    '<div class="fr2">'+
+    '<div class="fr"><label>Start time</label><select id="bS">'+sO+'</select></div>'+
+    '<div class="fr"><label>End time</label><select id="bE">'+eO+'</select>'+(d?'<span class="dtag">'+d+'</span>':'')+'</div>'+
+    '</div>'+
+    '<div class="fr"><label>Purpose (optional)</label>'+
+    '<input type="text" id="bP" value="'+purpose+'" placeholder="e.g. Weekly sync"></div>'+
+    '<div class="midbox"><div class="ml">Meeting ID</div><div class="mv">'+midv+'</div></div>'+
+    st+
+    '<div class="ma">'+
+    '<button class="bd" id="bmCancel">Cancel</button>'+
+    '<button class="bc" id="bmConfirm"'+(ok?'':' disabled')+'>Confirm Booking</button>'+
+    '</div>';
+
+  // Wire modal buttons with addEventListener
+  document.getElementById('bmCancel').addEventListener('click', closeBM);
+  document.getElementById('bRoom').addEventListener('change', function(){
+    drawBF(this.value, document.getElementById('bS').value, document.getElementById('bE').value, document.getElementById('bP').value);
+  });
+  document.getElementById('bS').addEventListener('change', function(){
+    const s=this.value;
+    const newEnd=m2t(Math.min(t2m(s)+60,t2m('18:00')));
+    drawBF(document.getElementById('bRoom').value, s, newEnd, document.getElementById('bP').value||'');
+  });
+  document.getElementById('bE').addEventListener('change', function(){
+    drawBF(document.getElementById('bRoom').value, document.getElementById('bS').value, this.value, document.getElementById('bP').value||'');
+  });
+  if(ok){
+    document.getElementById('bmConfirm').addEventListener('click', function(){
+      doBook(room,start,end,midv);
+    });
+  }
+}
+
+function buildSO(room,sel){
+  const a=getActive();
+  return TIMES.map(t=>{
+    const bk=a[room][t]; const tk=bk&&bk.BookedBy!==ME;
+    return '<option value="'+t+'"'+(t===sel?' selected':'')+(tk?' disabled':'')+'>'+t+(tk?' (taken)':'')+'</option>';
+  }).join('');
+}
+function buildEO(room,start,sel){
+  const a=getActive(); const sm=t2m(start); let bl=false; let h='';
+  for(let m=sm+30;m<=t2m('18:00');m+=30){
+    const t=m2t(m);
+    if(!bl&&m-30>sm){ const bk=a[room][m2t(m-30)]; if(bk&&bk.BookedBy!==ME) bl=true; }
+    h+='<option value="'+t+'"'+(t===sel?' selected':'')+(bl?' disabled':'')+'>'+t+(bl?' (conflict)':'')+'</option>';
+  }
+  return h;
+}
+
+async function doBook(room,start,end,midv){
+  const purpose=(document.getElementById('bP')||{}).value||'';
+  const date=gdate();
+  const btn=document.getElementById('bmConfirm');
+  if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
+
+  const res=await api({action:'book',MeetingID:midv,Room:room,BookingDate:date,StartTime:start,EndTime:end,BookedBy:ME,Purpose:purpose});
+
+  if(res&&res.ok){
+    const d=dur(start,end);
+    document.getElementById('bkMod').innerHTML=
+      '<div class="mt">Booking confirmed!</div>'+
+      '<div class="ms">Save your Meeting ID for reference.</div>'+
+      '<div class="ccard"><div class="ct">Meeting details</div>'+
+      '<div class="crow"><span>Room</span><span>'+room+'</span></div>'+
+      '<div class="crow"><span>Date</span><span>'+date+'</span></div>'+
+      '<div class="crow"><span>Time</span><span>'+start+' – '+end+'</span></div>'+
+      '<div class="crow"><span>Duration</span><span>'+d+'</span></div>'+
+      (purpose?'<div class="crow"><span>Purpose</span><span>'+purpose+'</span></div>':'')+
+      '<div class="crow"><span>Booked by</span><span>'+ME+'</span></div>'+
+      '<div class="cmid">'+midv+'</div></div>'+
+      '<div class="ma"><button class="bc" id="bmDone">Done</button></div>';
+    document.getElementById('bmDone').addEventListener('click', function(){ closeBM(); loadBookings(); });
+    toast('Room booked successfully!');
+  } else {
+    toast((res&&res.msg)||'Error — please try again');
+    closeBM(); loadBookings();
+  }
+}
+function closeBM(){ document.getElementById('bkMb').classList.remove('open'); }
+
+// ════════════════════════════════════════
+// CANCEL MODAL
+// ════════════════════════════════════════
+function openCancel(midv){
+  const evts=ROWS.filter(b=>b.MeetingID===midv).sort((a,b)=>a.CreatedAt>b.CreatedAt?-1:1);
+  if(!evts.length||evts[0].EventType==='CANCEL'){ toast('Already cancelled'); loadBookings(); return; }
+  const bk=ROWS.find(b=>b.MeetingID===midv&&b.EventType==='BOOK');
+  if(!bk) return;
+  const d=dur(bk.StartTime,bk.EndTime);
+
+  document.getElementById('cxMod').innerHTML=
+    '<div class="mt">Cancel booking?</div>'+
+    '<div class="ms">This frees the room immediately for others.</div>'+
+    '<div class="xcard"><div class="ct">Your booking</div>'+
+    '<div class="xrow"><span>Room</span><span>'+bk.Room+'</span></div>'+
+    '<div class="xrow"><span>Date</span><span>'+bk.BookingDate+'</span></div>'+
+    '<div class="xrow"><span>Time</span><span>'+bk.StartTime+' – '+bk.EndTime+'</span></div>'+
+    '<div class="xrow"><span>Duration</span><span>'+d+'</span></div>'+
+    (bk.Purpose?'<div class="xrow"><span>Purpose</span><span>'+bk.Purpose+'</span></div>':'')+
+    '<div class="xmid">'+bk.MeetingID+'</div></div>'+
+    '<div class="ma">'+
+    '<button class="bd" id="cxKeep">Keep it</button>'+
+    '<button class="bdan" id="cxConfirm">Yes, cancel booking</button>'+
+    '</div>';
+
+  document.getElementById('cxKeep').addEventListener('click', closeCM);
+  document.getElementById('cxConfirm').addEventListener('click', function(){ doCancel(midv); });
+  document.getElementById('cxMb').classList.add('open');
+}
+
+async function doCancel(midv){
+  const bk=ROWS.find(b=>b.MeetingID===midv&&b.EventType==='BOOK');
+  if(!bk) return;
+  const btn=document.getElementById('cxConfirm');
+  if(btn){ btn.disabled=true; btn.textContent='Cancelling…'; }
+
+  const res=await api({action:'cancel',MeetingID:bk.MeetingID,Room:bk.Room,BookingDate:bk.BookingDate,StartTime:bk.StartTime,EndTime:bk.EndTime,BookedBy:ME,Purpose:bk.Purpose||''});
+  toast(res&&res.ok?'Booking cancelled':(res&&res.msg)||'Error');
+  closeCM(); loadBookings();
+}
+function closeCM(){ document.getElementById('cxMb').classList.remove('open'); }
+
+// ════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════
+function setLov(on){ document.getElementById('lov').classList.toggle('on',on); }
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(e=>e.remove());
+  const el=document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3200);
+}
+
+// ════════════════════════════════════════
+// BOOT — runs on page load
+// ════════════════════════════════════════
+API_URL = load2('rbs_url');
+ME      = load2('rbs_me');
+
+if(!API_URL){
+  // First time — show setup screen
+  document.getElementById('setupScreen').classList.remove('hidden');
+} else if(!ME){
+  // Has URL but no name
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('nameScreen').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('nameInp').focus(),100);
+} else {
+  // Fully configured — go straight to app
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('nameScreen').classList.add('hidden');
+  startApp();
+}
+</script>
+</body>
+</html>
